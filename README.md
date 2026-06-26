@@ -175,6 +175,62 @@ updatedAt      updatedAt        updatedAt           status
                                                     createdBy (FK)
 ```
 
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart TB
+    Client["🌐 React 18 + Vite
+Kanban Board · Dashboard · Projects · Recharts"]
+
+    subgraph BE["🟢 Node.js / Express.js Backend"]
+        B1["🔐 JWT Auth Middleware
+/api/auth — signup · login · me"]
+        B2["📋 Projects API
+CRUD · Member Management · Roles"]
+        B3["✅ Tasks API
+Create · Assign · Status Update · RBAC"]
+        B4["📊 Dashboard API
+KPI Stats · Charts Data · Overdue Alerts"]
+    end
+
+    subgraph ORM["🗂️ Sequelize ORM"]
+        O1["User · Project · ProjectMember · Task"]
+    end
+
+    subgraph DB["🗄️ Database"]
+        D1["🐘 PostgreSQL 16
+(Railway Production)"]
+        D2["🧪 SQLite
+(Local Development)"]
+    end
+
+    Client -->|HTTPS + JWT| B1 & B2 & B3 & B4
+    B2 & B3 & B4 --> ORM --> D1
+    ORM --> D2
+
+    classDef client fill:#0d47a1,stroke:#42a5f5,color:#e3f2fd
+    classDef be fill:#1b5e20,stroke:#66bb6a,color:#e8f5e9
+    classDef orm fill:#1a237e,stroke:#7986cb,color:#e8eaf6
+    classDef db fill:#3e2723,stroke:#ff8a65,color:#fbe9e7
+    class Client client
+    class B1,B2,B3,B4 be
+    class O1 orm
+    class D1,D2 db
+```
+
+**Request Flow:**
+1. **React 18 SPA** (built with Vite) renders the Kanban board, dashboard charts, and project management views
+2. Every API call includes a **JWT Bearer token** verified by Express middleware on all protected routes
+3. **Projects API** manages project CRUD and role assignment — Admins control membership, Members get read access
+4. **Tasks API** enforces RBAC: Admins can create/assign/delete tasks; Members can only update status of their own tasks
+5. **Dashboard API** aggregates KPI stats (total/pending/overdue tasks) and chart data using Sequelize queries
+6. **Sequelize ORM** provides model-level abstractions for User, Project, ProjectMember, and Task with associations
+7. **PostgreSQL** (via Railway) handles all production data with `DATABASE_URL` injected via environment variable
+8. **SQLite** runs locally with zero setup — just `npm start`, no Docker or external DB required
+
+---
+
 ## 👤 Demo Credentials
 
 After deploying, sign up with any email. The first user to create a project becomes its Admin.
